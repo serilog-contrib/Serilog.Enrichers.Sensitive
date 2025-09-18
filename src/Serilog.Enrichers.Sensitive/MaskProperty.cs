@@ -10,7 +10,7 @@ public class MaskProperty
     private readonly HashSet<string> _matchingProperties = new(StringComparer.OrdinalIgnoreCase);
     private string? _match;
     private int? _minLength;
-    private MatchMode _matchMode = MatchMode.Unknown;
+    private List<MatchMode> _matchModes = [];
     public string Name { get; set; }
 
     public MaskOptions Options
@@ -27,21 +27,24 @@ public class MaskProperty
                     if (Name[Name.Length - 1] == '*')
                     {
                         _match = Name.Substring(1, Name.Length - 2);
-                        _minLength = _match.Length + 2;
-                        _matchMode = MatchMode.Middle;
+                        _minLength = _match.Length;
+                        _matchModes.Add(MatchMode.Middle);
+                        _matchModes.Add(MatchMode.Start);
+                        _matchModes.Add(MatchMode.End);
+
                     }
                     else
                     {
                         _match = Name.Substring(1);
                         _minLength = _match.Length + 1;
-                        _matchMode = MatchMode.End;
+                        _matchModes.Add(MatchMode.End);
                     }
                 }
                 else if (Name[Name.Length - 1] == '*')
                 {
                     _match = Name.Substring(0, Name.Length - 2);
                     _minLength = _match.Length + 1;
-                    _matchMode = MatchMode.Start;
+                    _matchModes.Add(MatchMode.Start);
                 }
                 else
                 {
@@ -52,6 +55,7 @@ public class MaskProperty
                     //
                     // Note: consider throwing an exception in this scenario.
                     _options.WildcardMatch = false;
+                    _matchModes.Add(MatchMode.Unknown);
                 }
             }
         }
@@ -80,29 +84,44 @@ public class MaskProperty
         {
             return false;
         }
-        
+
         if (_matchingProperties.Contains(propertyName))
         {
             return true;
         }
-        
-        bool isMatch;
-        
-        switch (_matchMode)
+
+        if (_match is null)
         {
-            case MatchMode.Start:
-                isMatch = propertyName.StartsWith(_match!, StringComparison.OrdinalIgnoreCase);
-                break;
-            case MatchMode.End:
-                isMatch = propertyName.EndsWith(_match!, StringComparison.OrdinalIgnoreCase);
-                break;
-            case MatchMode.Middle:
-                isMatch = propertyName.IndexOf(_match!, StringComparison.OrdinalIgnoreCase) > 0;
-                break;
-            default:
-                return false;
+            return false;
         }
-        
+
+        bool isMatch = false;
+
+        for (int i = 0; i < _matchModes.Count; i++)
+        {
+            switch (_matchModes[i])
+            {
+                case MatchMode.Start:
+                    if (propertyName.StartsWith(_match, StringComparison.OrdinalIgnoreCase))
+                        isMatch = true;
+                    break;
+                case MatchMode.End:
+                    if (propertyName.EndsWith(_match, StringComparison.OrdinalIgnoreCase))
+                        isMatch = true;
+                    break;
+                case MatchMode.Middle:
+                    if (propertyName.IndexOf(_match, StringComparison.OrdinalIgnoreCase) > 0)
+                        isMatch = true;
+                    break;
+                case MatchMode.Unknown:
+                default:
+                    continue;
+            }
+
+            if (isMatch)
+                break;
+        }
+
         if (isMatch)
         {
             _matchingProperties.Add(propertyName);

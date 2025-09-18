@@ -29,7 +29,31 @@ public class WhenMaskingWildcardPropertyNames
             .WithProperty("SomeProp")
             .WithValue("**MASKED**");
     }
-    
+
+    [Fact]
+    public void GivenWildcardAtStartAndEndOfPropertyNameAndLogMessagePropertyNameMatchesFromBeginning_PropertyValueIsMasked()
+    {
+        var inMemorySink = new InMemorySink();
+        var logger = new LoggerConfiguration()
+            .Enrich.WithSensitiveDataMasking(
+                options =>
+                {
+                    options.MaskProperties.Add(new MaskProperty { Name = "*Address*", Options = new MaskOptions { WildcardMatch = true } });
+                    options.MaskValue = "**MASKED**";
+                })
+            .WriteTo.Sink(inMemorySink)
+            .CreateLogger();
+
+        logger.Information("{Address}", "UNMASKED");
+
+        inMemorySink
+            .Should()
+            .HaveMessage("{Address}")
+            .Appearing().Once()
+            .WithProperty("Address")
+            .WithValue("**MASKED**");
+    }
+
     [Fact]
     public void GivenWildcardAtEndOfPropertyNameAndLogMessagePropertyNameMatches_PropertyValueIsMasked()
     {
