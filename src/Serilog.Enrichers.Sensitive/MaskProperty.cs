@@ -10,7 +10,7 @@ public class MaskProperty
     private readonly HashSet<string> _matchingProperties = new(StringComparer.OrdinalIgnoreCase);
     private string? _match;
     private int? _minLength;
-    private List<MatchMode> _matchMode = [];
+    private List<MatchMode> _matchModes = [];
     public string Name { get; set; }
 
     public MaskOptions Options
@@ -28,23 +28,23 @@ public class MaskProperty
                     {
                         _match = Name.Substring(1, Name.Length - 2);
                         _minLength = _match.Length;
-                        _matchMode.Add(MatchMode.Middle);
-                        _matchMode.Add(MatchMode.Start);
-                        _matchMode.Add(MatchMode.End);
+                        _matchModes.Add(MatchMode.Middle);
+                        _matchModes.Add(MatchMode.Start);
+                        _matchModes.Add(MatchMode.End);
 
                     }
                     else
                     {
                         _match = Name.Substring(1);
                         _minLength = _match.Length + 1;
-                        _matchMode.Add(MatchMode.End);
+                        _matchModes.Add(MatchMode.End);
                     }
                 }
                 else if (Name[Name.Length - 1] == '*')
                 {
                     _match = Name.Substring(0, Name.Length - 2);
                     _minLength = _match.Length + 1;
-                    _matchMode.Add(MatchMode.Start);
+                    _matchModes.Add(MatchMode.Start);
                 }
                 else
                 {
@@ -55,7 +55,7 @@ public class MaskProperty
                     //
                     // Note: consider throwing an exception in this scenario.
                     _options.WildcardMatch = false;
-                    _matchMode.Add(MatchMode.Unknown);
+                    _matchModes.Add(MatchMode.Unknown);
                 }
             }
         }
@@ -97,9 +97,9 @@ public class MaskProperty
 
         bool isMatch = false;
 
-        for (int i = 0; i < _matchMode.Count; i++)
+        for (int i = 0; i < _matchModes.Count; i++)
         {
-            switch (_matchMode[i])
+            switch (_matchModes[i])
             {
                 case MatchMode.Start:
                     if (propertyName.StartsWith(_match, StringComparison.OrdinalIgnoreCase))
